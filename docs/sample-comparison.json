@@ -1,0 +1,19 @@
+{
+  "baseline": "Synthetic flawed baseline",
+  "current": "Synthetic reference",
+  "baseline_score": 29.17,
+  "current_score": 100.0,
+  "score_delta_pp": 70.83,
+  "regressions": [],
+  "improvements": [
+    "interval-merge/contained",
+    "interval-merge/touching-negative",
+    "interval-merge/unsorted",
+    "latency-percentile/empty",
+    "latency-percentile/nearest-rank",
+    "request-dedupe/case-sensitive",
+    "request-dedupe/invalid-id",
+    "request-dedupe/ordinary",
+    "request-dedupe/stable-first"
+  ]
+}
