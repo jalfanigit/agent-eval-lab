@@ -1,10 +1,12 @@
 import json
 from pathlib import Path
 import subprocess
+import sqlite3
 import sys
 import tempfile
 import unittest
-from agenteval.core import compare, evaluate, get_run, load_benchmark, record, summarize
+from unittest.mock import patch
+from agenteval.core import compare, connect, evaluate, get_run, load_benchmark, record, summarize
 from agenteval.report import render
 from dataclasses import asdict
 
@@ -52,6 +54,35 @@ class HarnessTest(unittest.TestCase):
             html = render(run,rows)
             self.assertIn("&lt;script&gt;",html)
             self.assertNotIn("<script>",html)
+
+    def test_database_handles_closed(self):
+        # Keep strong references to detect leaked connections even on Linux,
+        # where unlinking a database can succeed despite an open handle.
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp)/"release.db"
+            retained = []
+            def track(path):
+                connection = connect(path)
+                retained.append(connection)
+                return connection
+            with patch("agenteval.core.connect", side_effect=track), patch(
+                    "agenteval.__main__.connect", side_effect=track):
+                from agenteval.__main__ import main
+                run_id = record(db,ROOT/"candidates/reference.py",BENCH,self.bench,
+                                "reference",2,self.good)
+                self.assertEqual(len(get_run(db,run_id)[1]),15)
+                self.assertEqual(compare(db,run_id,run_id)["score_delta_pp"],0)
+                self.assertEqual(main(["--db",str(db),"list"]),0)
+            self.assertGreaterEqual(len(retained),5)
+            try:
+                for connection in retained:
+                    with self.assertRaises(sqlite3.ProgrammingError):
+                        connection.execute("SELECT 1")
+            finally:
+                for connection in retained:
+                    connection.close()
+            db.unlink()
+            self.assertFalse(db.exists())
 
     def test_cli_entry_point(self):
         with tempfile.TemporaryDirectory() as tmp:

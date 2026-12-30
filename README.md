@@ -86,7 +86,7 @@ The included sample scorecards are generated from actual runs of the synthetic f
 - [Reference scorecard](docs/sample-reference-scorecard.html)
 - [Regression comparison](docs/sample-comparison.json)
 
-Six automated tests passed, covering reference accuracy, baseline discrimination, timeout continuation, database and comparison correctness, HTML escaping, CLI quality-gate exit codes, and invalid fixture rejection. Docker and GitHub Actions are included but were not executed in the initial environment.
+Seven automated tests passed, covering reference accuracy, baseline discrimination, timeout continuation, database and comparison correctness, HTML escaping, CLI quality-gate exit codes, and invalid fixture rejection, and database-handle release. Docker and GitHub Actions are included but were not executed in the initial environment.
 
 ## Repository map
 - `agenteval/` — CLI, test runner, persistence, report renderer

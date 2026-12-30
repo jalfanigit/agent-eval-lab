@@ -1,5 +1,6 @@
 """Benchmark loading, process-based execution, and persistent results."""
 from collections import Counter
+from contextlib import closing
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from hashlib import sha256
@@ -125,13 +126,17 @@ def evaluate(candidate, benchmark, timeout=2.0):
 
 def connect(db):
     conn = sqlite3.connect(db)
-    conn.row_factory = sqlite3.Row
-    conn.executescript(SCHEMA)
-    return conn
+    try:
+        conn.row_factory = sqlite3.Row
+        conn.executescript(SCHEMA)
+        return conn
+    except BaseException:
+        conn.close()
+        raise
 
 def record(db, candidate, benchmark_path, benchmark, label, timeout, results):
     run_id = uuid.uuid4().hex
-    with connect(db) as conn:
+    with closing(connect(db)) as conn, conn:
         conn.execute("INSERT INTO runs VALUES (?, ?, ?, ?, ?, ?, ?)",
                      (run_id, datetime.now(timezone.utc).isoformat(), label, digest(candidate),
                       digest(benchmark_path), benchmark["name"], timeout))
@@ -153,7 +158,7 @@ def summarize(rows):
             "elapsed_ms": round(elapsed, 2)}
 
 def get_run(db, run_id=None):
-    with connect(db) as conn:
+    with closing(connect(db)) as conn:
         run = conn.execute("SELECT * FROM runs WHERE id=?", (run_id,)).fetchone() if run_id else conn.execute(
             "SELECT * FROM runs ORDER BY created_at DESC LIMIT 1").fetchone()
         if run is None:

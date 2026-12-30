@@ -1,5 +1,6 @@
 """Command-line interface for AgentEval Lab."""
 import argparse
+from contextlib import closing
 from dataclasses import asdict
 import json
 from pathlib import Path
@@ -47,7 +48,7 @@ def main(argv=None):
         elif args.command == "compare":
             print(json.dumps(compare(db, args.baseline, args.current), indent=2))
         else:
-            with connect(db) as conn:
+            with closing(connect(db)) as conn:
                 ids = [r["id"] for r in conn.execute("SELECT id FROM runs ORDER BY created_at")]
             for run_id in ids:
                 saved, rows = get_run(db, run_id)
